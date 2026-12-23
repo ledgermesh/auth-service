@@ -1,0 +1,105 @@
+@baseUrl = http://localhost:8081
+
+### Fetch JWKS public keys (200 OK, cached by microservices)
+GET {{baseUrl}}/.well-known/jwks.json
+Accept: application/json
+
+### Register a new user (201 Created)
+POST {{baseUrl}}/api/v1/auth/register
+Content-Type: application/json
+
+{
+  "email": "jane.doe@example.com",
+  "password": "Password123!",
+  "firstName": "Jane",
+  "lastName": "Doe"
+}
+
+> {%
+    if (response.status === 201) {
+        if (response.body.accessToken) {
+            client.global.set("accessToken", response.body.accessToken);
+        }
+        if (response.body.refreshToken) {
+            client.global.set("refreshToken", response.body.refreshToken);
+        }
+    }
+%}
+
+### Register duplicate email (409 Conflict)
+POST {{baseUrl}}/api/v1/auth/register
+Content-Type: application/json
+
+{
+  "email": "jane.doe@example.com",
+  "password": "Password123!",
+  "firstName": "Jane",
+  "lastName": "Doe"
+}
+
+### Register with invalid payload (400 Bad Request)
+POST {{baseUrl}}/api/v1/auth/register
+Content-Type: application/json
+
+{
+  "email": "not-an-email",
+  "password": "short",
+  "firstName": "",
+  "lastName": ""
+}
+
+### Login (200 OK)
+POST {{baseUrl}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "email": "jane.doe@example.com",
+  "password": "Password123!"
+}
+
+> {%
+    if (response.status === 200) {
+        if (response.body.accessToken) {
+            client.global.set("accessToken", response.body.accessToken);
+        }
+        if (response.body.refreshToken) {
+            client.global.set("refreshToken", response.body.refreshToken);
+        }
+    }
+%}
+
+### Login with invalid password (401 Unauthorized)
+POST {{baseUrl}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "email": "jane.doe@example.com",
+  "password": "WrongPassword!"
+}
+
+### Refresh access token (200 OK, rotates refresh token)
+POST {{baseUrl}}/api/v1/auth/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "{{refreshToken}}"
+}
+
+> {%
+    if (response.status === 200) {
+        if (response.body.accessToken) {
+            client.global.set("accessToken", response.body.accessToken);
+        }
+        if (response.body.refreshToken) {
+            client.global.set("refreshToken", response.body.refreshToken);
+        }
+    }
+%}
+
+### Refresh with invalid token (401 Unauthorized)
+POST {{baseUrl}}/api/v1/auth/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "invalid-refresh-token"
+}
