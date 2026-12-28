@@ -6,14 +6,12 @@ WORKDIR /app
 
 COPY .mvn .mvn
 COPY mvnw pom.xml ./
-RUN chmod +x mvnw
-
-RUN --mount=type=secret,id=maven_settings,target=/root/.m2/settings.xml \
-    ./mvnw dependency:go-offline -B
+RUN sed -i 's/\r$//' mvnw && chmod +x mvnw
 
 COPY src src
 
 RUN --mount=type=secret,id=maven_settings,target=/root/.m2/settings.xml \
+    --mount=type=cache,target=/root/.m2/repository \
     ./mvnw package -DskipTests -B
 
 FROM eclipse-temurin:25-jre-alpine AS runtime
